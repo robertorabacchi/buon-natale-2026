@@ -1,4 +1,4 @@
-const CACHE = "buon-natale-v6";
+const CACHE = "buon-natale-v7";
 const ASSETS = [
   "./",
   "./index.html",
