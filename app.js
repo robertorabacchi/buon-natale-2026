@@ -25,101 +25,9 @@ const TECH = [
   "i18n auto-detect",
 ];
 
-const VOICE_DELAY_MS = 2000;
-const JINGLE_INTRO_LEVEL = 0.52;
-const JINGLE_DUCK_LEVEL = 0.2;
-
 let currentLocale = detectLocaleSync().locale;
 let currentCopy = COPY[currentLocale];
-let voiceTimer = null;
 let startedOnce = false;
-let mixer = null;
-
-class GreetingMixer {
-  constructor(jingleEl, voiceEl) {
-    this.jingle = jingleEl;
-    this.voice = voiceEl;
-    this.ctx = null;
-    this.jGain = null;
-    this.wired = false;
-  }
-
-  ensure() {
-    if (this.wired || !this.jingle || !this.voice) return;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    this.ctx = new Ctx();
-    this.jGain = this.ctx.createGain();
-    const jSrc = this.ctx.createMediaElementSource(this.jingle);
-    const vSrc = this.ctx.createMediaElementSource(this.voice);
-    jSrc.connect(this.jGain).connect(this.ctx.destination);
-    vSrc.connect(this.ctx.destination);
-    this.jingle.loop = true;
-    this.wired = true;
-  }
-
-  async play() {
-    this.ensure();
-    clearVoiceTimer();
-    this.jingle.pause();
-    this.voice.pause();
-    this.jingle.currentTime = 0;
-    this.voice.currentTime = 0;
-    this.jingle.loop = true;
-
-    if (this.ctx) {
-      if (this.ctx.state === "suspended") await this.ctx.resume();
-      const t = this.ctx.currentTime;
-      this.jGain.gain.cancelScheduledValues(t);
-      this.jGain.gain.setValueAtTime(JINGLE_INTRO_LEVEL, t);
-    }
-
-    setPlaying(true);
-
-    try {
-      await this.jingle.play();
-    } catch {
-      setPlaying(false);
-      return;
-    }
-
-    voiceTimer = setTimeout(async () => {
-      if (this.ctx) {
-        const t = this.ctx.currentTime;
-        this.jGain.gain.setTargetAtTime(JINGLE_DUCK_LEVEL, t, 0.4);
-      }
-      try {
-        await this.voice.play();
-      } catch {
-        speakFallback();
-      }
-    }, VOICE_DELAY_MS);
-
-    this.voice.onended = () => this.fadeOutJingle();
-  }
-
-  fadeOutJingle() {
-    if (this.ctx && this.jGain) {
-      const t = this.ctx.currentTime;
-      this.jGain.gain.setTargetAtTime(0, t, 0.45);
-    }
-    setTimeout(() => {
-      this.jingle.pause();
-      this.jingle.loop = false;
-      setPlaying(false);
-    }, 1400);
-  }
-
-  stop() {
-    clearVoiceTimer();
-    this.voice?.pause();
-    this.jingle?.pause();
-    if (this.jingle) this.jingle.currentTime = 0;
-    if (this.voice) this.voice.currentTime = 0;
-    if (this.jGain) this.jGain.gain.value = 0;
-    setPlaying(false);
-  }
-}
 
 function fillChips() {
   const ul = document.getElementById("tech-chips");
@@ -208,21 +116,7 @@ function hapticPulse() {
 }
 
 const audioEl = () => document.getElementById("greeting-audio");
-const jingleEl = () => document.getElementById("audio-jingle");
 const playBtn = () => document.getElementById("btn-play");
-
-function clearVoiceTimer() {
-  if (voiceTimer) clearTimeout(voiceTimer);
-  voiceTimer = null;
-}
-
-function getMixer() {
-  const j = jingleEl();
-  const v = audioEl();
-  if (!j || !v) return null;
-  if (!mixer) mixer = new GreetingMixer(j, v);
-  return mixer;
-}
 
 function setPlaying(playing) {
   const btn = playBtn();
@@ -235,22 +129,43 @@ function setPlaying(playing) {
 }
 
 function stopAudio() {
-  getMixer()?.stop();
-  clearVoiceTimer();
+  const el = audioEl();
+  if (!el) return;
+  el.pause();
+  el.currentTime = 0;
+  setPlaying(false);
 }
 
-async function playSequence({ auto = false } = {}) {
+async function playGreeting({ auto = false } = {}) {
   if (!auto) hapticPulse();
-  const m = getMixer();
-  if (!m) return;
+  const el = audioEl();
+  if (!el) return;
+  el.pause();
+  el.currentTime = 0;
+  setPlaying(true);
   try {
-    await m.play();
+    await el.play();
   } catch {
-    if (!startedOnce && auto) {
-      document.addEventListener("pointerdown", () => playSequence({ auto: true }), { once: true });
-    }
     setPlaying(false);
+    showTapHint();
+    return;
   }
+}
+
+function showTapHint() {
+  let hint = document.getElementById("audio-tap-hint");
+  if (hint) return;
+  hint = document.createElement("button");
+  hint.id = "audio-tap-hint";
+  hint.type = "button";
+  hint.className = "audio-tap-hint";
+  hint.textContent =
+    currentLocale === "it" ? "Tocca per avviare l'augurio" : "Tap to play the greeting";
+  hint.addEventListener("click", () => {
+    hint.remove();
+    playGreeting();
+  });
+  document.body.appendChild(hint);
 }
 
 function speakFallback() {
@@ -258,16 +173,11 @@ function speakFallback() {
   const text = currentCopy.speech;
   const lang = currentLocale === "it" ? "it-IT" : "en-US";
   speechSynthesis.cancel();
-  const m = getMixer();
-  if (m?.ctx && m.jGain) {
-    const t = m.ctx.currentTime;
-    m.jGain.gain.setTargetAtTime(JINGLE_DUCK_LEVEL, t, 0.3);
-  }
   const parts = text.split(/(?<=[.!?])\s+/).filter(Boolean);
   let i = 0;
   const next = () => {
     if (i >= parts.length) {
-      m?.fadeOutJingle();
+      setPlaying(false);
       return;
     }
     const u = new SpeechSynthesisUtterance(parts[i]);
@@ -330,7 +240,10 @@ async function shareLink() {
 }
 
 function bindUI() {
-  playBtn()?.addEventListener("click", () => playSequence());
+  const el = audioEl();
+  el.addEventListener("ended", () => setPlaying(false));
+  el.addEventListener("error", () => speakFallback());
+  playBtn()?.addEventListener("click", () => playGreeting());
   document.getElementById("btn-share").addEventListener("click", () => shareLink());
 
   document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
@@ -384,7 +297,7 @@ async function init() {
   refineLocale().then(() => {
     if (!startedOnce) {
       startedOnce = true;
-      playSequence({ auto: true });
+      playGreeting({ auto: true });
     }
   });
 }

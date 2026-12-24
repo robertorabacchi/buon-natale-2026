@@ -55,6 +55,24 @@ html {
   background: var(--neon-cyan);
 }
 
+.audio-tap-hint {
+  position: fixed;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.75rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--neon-cyan);
+  background: hsl(var(--card) / 0.95);
+  color: hsl(var(--foreground));
+  box-shadow: 0 0 24px rgba(0, 240, 255, 0.25);
+  cursor: pointer;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
