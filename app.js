@@ -1,3 +1,13 @@
+import {
+  COPY,
+  detectLocaleAsync,
+  detectLocaleSync,
+  applyLocale,
+  persistLocale,
+  shareUrlForLocale,
+  parseParams,
+} from "./i18n.js";
+
 const TECH = [
   "React 19",
   "Supabase",
@@ -10,20 +20,11 @@ const TECH = [
   "Web Audio",
   "Canvas / WebGPU",
   "TypeScript",
-  "OKLCH / HSL tokens",
+  "i18n auto-detect",
 ];
 
-const params = new URLSearchParams(location.search);
-const nome = params.get("nome") || params.get("n");
-
-function personalize() {
-  if (!nome) return;
-  const from = document.querySelector(".from-line");
-  const safe = document.createElement("span");
-  safe.textContent = nome;
-  from.textContent = "";
-  from.append("Per ", safe, " — Roberto Rabacchi Santagata");
-}
+let currentLocale = detectLocaleSync().locale;
+let currentCopy = COPY[currentLocale];
 
 function fillChips() {
   const ul = document.getElementById("tech-chips");
@@ -115,9 +116,10 @@ const playBtn = () => document.getElementById("btn-play");
 
 function setPlaying(playing) {
   const btn = playBtn();
+  const L = currentCopy;
   btn.classList.toggle("is-playing", playing);
   btn.setAttribute("aria-pressed", String(playing));
-  btn.querySelector(".btn-label").textContent = playing ? "In riproduzione…" : "Ascolta l'augurio";
+  btn.querySelector(".btn-label").textContent = playing ? L.btnPlaying : L.btnListen;
 }
 
 async function playGreeting() {
@@ -134,24 +136,28 @@ async function playGreeting() {
 
 function speakFallback() {
   if (!("speechSynthesis" in window)) return;
-  const text =
-    "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino. Roberto Rabacchi Santagata.";
+  const text = currentCopy.speech;
+  const lang = currentLocale === "it" ? "it-IT" : "en-US";
   speechSynthesis.cancel();
-  const parts = text.split(". ").filter(Boolean);
+  const parts = text.split(/(?<=[.!?])\s+/).filter(Boolean);
   let i = 0;
   const next = () => {
     if (i >= parts.length) {
       setPlaying(false);
       return;
     }
-    const u = new SpeechSynthesisUtterance(parts[i] + (i < parts.length - 1 ? "." : ""));
-    u.lang = "it-IT";
+    const u = new SpeechSynthesisUtterance(parts[i]);
+    u.lang = lang;
     u.rate = 0.9;
-    u.pitch = 1;
     const voices = speechSynthesis.getVoices();
-    const prefer = voices.find((v) => /it/i.test(v.lang) && /alice|luca|silvia|giorgio/i.test(v.name));
-    const it = prefer || voices.find((v) => v.lang.startsWith("it"));
-    if (it) u.voice = it;
+    const prefer = voices.find((v) =>
+      currentLocale === "it"
+        ? v.lang.startsWith("it")
+        : v.lang.startsWith("en") && /samantha|alex|daniel|karen/i.test(v.name)
+    );
+    const fallback = voices.find((v) => v.lang.startsWith(currentLocale === "it" ? "it" : "en"));
+    if (prefer) u.voice = prefer;
+    else if (fallback) u.voice = fallback;
     u.onend = () => {
       i += 1;
       next();
@@ -162,12 +168,26 @@ function speakFallback() {
   next();
 }
 
-async function shareLink() {
+function setLocale(locale, { userChoice = false } = {}) {
+  if (locale !== "it" && locale !== "en") return;
+  currentLocale = locale;
+  currentCopy = applyLocale(locale);
+  document.documentElement.dataset.locale = locale;
+  if (userChoice) persistLocale(locale);
+
   const url = new URL(location.href);
+  url.searchParams.set("lang", locale);
+  if (locale === "it") url.searchParams.set("cc", "39");
+  else url.searchParams.delete("cc");
+  history.replaceState(null, "", url);
+}
+
+async function shareLink() {
+  const L = currentCopy;
   const shareData = {
-    title: "Buon Natale 2026",
-    text: "Buon Natale 2026 — Roberto Rabacchi Santagata",
-    url: url.toString(),
+    title: L.shareTitle,
+    text: L.shareText,
+    url: shareUrlForLocale(currentLocale),
   };
   if (navigator.share) {
     try {
@@ -178,7 +198,7 @@ async function shareLink() {
     }
   }
   try {
-    await navigator.clipboard.writeText(url.toString());
+    await navigator.clipboard.writeText(shareData.url);
   } catch {
     /* ignore */
   }
@@ -198,14 +218,42 @@ function bindUI() {
     }
   });
   document.getElementById("btn-share").addEventListener("click", () => shareLink());
+
+  document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => setLocale(btn.dataset.langBtn, { userChoice: true }));
+  });
+}
+
+async function refineLocale() {
+  const params = parseParams();
+  if (params.get("lang") || params.get("l")) return;
+
+  let stored = null;
+  try {
+    stored = localStorage.getItem("natale2026-locale");
+  } catch {
+    /* ignore */
+  }
+  if (stored === "it" || stored === "en") return;
+
+  const next = await detectLocaleAsync(currentLocale);
+  if (next !== currentLocale) {
+    setLocale(next, { userChoice: false });
+    persistLocale(next);
+  }
 }
 
 async function init() {
-  personalize();
+  currentCopy = COPY[currentLocale];
   fillChips();
   registerSW();
   new Sky(document.getElementById("sky"));
   bindUI();
+  document.querySelectorAll("[data-lang-btn]").forEach((b) => {
+    b.classList.toggle("is-active", b.dataset.langBtn === currentLocale);
+    b.setAttribute("aria-pressed", String(b.dataset.langBtn === currentLocale));
+  });
+
   if (navigator.gpu) {
     try {
       const adapter = await navigator.gpu.requestAdapter();
@@ -218,6 +266,8 @@ async function init() {
       /* ignore */
     }
   }
+
+  refineLocale();
 }
 
 init();

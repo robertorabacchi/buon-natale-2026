@@ -1,11 +1,14 @@
-const CACHE = "buon-natale-v2";
+const CACHE = "buon-natale-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./i18n.js",
+  "./locale-boot.js",
   "./manifest.webmanifest",
-  "./audio/augurio.mp3",
+  "./audio/augurio-it.mp3",
+  "./audio/augurio-en.mp3",
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

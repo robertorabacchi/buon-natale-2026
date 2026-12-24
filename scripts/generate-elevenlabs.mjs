@@ -28,8 +28,13 @@ const API_KEY = process.env.ELEVENLABS_API_KEY || process.env.XI_API_KEY;
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID || "pNInz6obpgDQGcFmaJgB";
 const MODEL = process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
 
-const TEXT =
-  "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino. Roberto Rabacchi Santagata.";
+const locale = process.argv[2] === "en" ? "en" : "it";
+const TEXTS = {
+  it: "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino. Roberto Rabacchi Santagata.",
+  en: "Merry Christmas twenty twenty-six. Wishing you peace and time with those who matter. Roberto Rabacchi Santagata.",
+};
+const TEXT = TEXTS[locale];
+const outFile = locale === "en" ? "audio/augurio-en.mp3" : "audio/augurio-it.mp3";
 
 if (!API_KEY) {
   console.error("Manca ELEVENLABS_API_KEY. Imposta in .env o ambiente.");
@@ -57,5 +62,5 @@ if (!res.ok) {
 }
 
 const buf = Buffer.from(await res.arrayBuffer());
-writeFileSync(resolve(root, "audio/augurio.mp3"), buf);
-console.log("Scritto audio/augurio.mp3", buf.length, "bytes");
+writeFileSync(resolve(root, outFile), buf);
+console.log("Scritto", outFile, buf.length, "bytes");
