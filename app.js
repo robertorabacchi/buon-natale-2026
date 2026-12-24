@@ -153,8 +153,8 @@ function speakFallback() {
     const voices = speechSynthesis.getVoices();
     const prefer = voices.find((v) =>
       currentLocale === "it"
-        ? v.lang.startsWith("it")
-        : v.lang.startsWith("en") && /samantha|alex|daniel|karen/i.test(v.name)
+        ? v.lang.startsWith("it") && /alice|silvia|elsa|federica|isabella|giorgio/i.test(v.name)
+        : v.lang.startsWith("en") && /samantha|karen|victoria|sonia|aria|jenny|flo/i.test(v.name)
     );
     const fallback = voices.find((v) => v.lang.startsWith(currentLocale === "it" ? "it" : "en"));
     if (prefer) u.voice = prefer;

@@ -25,8 +25,7 @@ export const COPY = {
     signature: "© 2026 Roberto Rabacchi Santagata",
     shareTitle: "Buon Natale 2026",
     shareText: "Buon Natale 2026 — Roberto Rabacchi Santagata",
-    speech:
-      "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino. Roberto Rabacchi Santagata.",
+    speech: "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino.",
     audioSrc: "audio/augurio-it.mp3",
     langSwitchAria: "Lingua",
     langIt: "IT",
@@ -56,8 +55,7 @@ export const COPY = {
     signature: "© 2026 Roberto Rabacchi Santagata",
     shareTitle: "Merry Christmas 2026",
     shareText: "Merry Christmas 2026 — Roberto Rabacchi Santagata",
-    speech:
-      "Merry Christmas twenty twenty-six. Wishing you peace and time with those who matter. Roberto Rabacchi Santagata.",
+    speech: "Merry Christmas twenty twenty-six. Wishing you peace and time with those who matter.",
     audioSrc: "audio/augurio-en.mp3",
     langSwitchAria: "Language",
     langIt: "IT",

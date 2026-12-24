@@ -30,8 +30,8 @@ const MODEL = process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
 
 const locale = process.argv[2] === "en" ? "en" : "it";
 const TEXTS = {
-  it: "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino. Roberto Rabacchi Santagata.",
-  en: "Merry Christmas twenty twenty-six. Wishing you peace and time with those who matter. Roberto Rabacchi Santagata.",
+  it: "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino.",
+  en: "Merry Christmas twenty twenty-six. Wishing you peace and time with those who matter.",
 };
 const TEXT = TEXTS[locale];
 const outFile = locale === "en" ? "audio/augurio-en.mp3" : "audio/augurio-it.mp3";
