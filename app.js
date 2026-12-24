@@ -8,6 +8,7 @@ import {
   parseParams,
   STORAGE_KEY,
 } from "./i18n.js";
+import { getDeployBase } from "./deploy-base.js";
 
 const TECH = [
   "React 19",
@@ -38,7 +39,8 @@ function fillChips() {
 
 function registerSW() {
   if (!("serviceWorker" in navigator)) return;
-  navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+  const base = getDeployBase();
+  navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
 }
 
 class Sky {

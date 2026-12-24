@@ -6,6 +6,7 @@ const ASSETS = [
   "./app.js",
   "./i18n.js",
   "./locale-boot.js",
+  "./deploy-base.js",
   "./manifest.webmanifest",
   "./audio/augurio-it.mp3",
   "./audio/augurio-en.mp3",
