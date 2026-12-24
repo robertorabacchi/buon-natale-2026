@@ -6,6 +6,7 @@ import {
   persistLocale,
   shareUrlForLocale,
   parseParams,
+  STORAGE_KEY,
 } from "./i18n.js";
 
 const TECH = [
@@ -230,7 +231,7 @@ async function refineLocale() {
 
   let stored = null;
   try {
-    stored = localStorage.getItem("natale2026-locale");
+    stored = localStorage.getItem(STORAGE_KEY);
   } catch {
     /* ignore */
   }
