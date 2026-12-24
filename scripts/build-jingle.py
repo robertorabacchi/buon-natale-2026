@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = "https://commons.wikimedia.org/wiki/Special:FilePath/Jingle_Bells.ogg"
 OGG = Path("/tmp/jingle_bells_commons.ogg")
 MP3 = ROOT / "audio" / "jingle.mp3"
-TRIM_SEC = 3.0
+TRIM_SEC = 22.0  # loop sottofondo sotto la voce
 
 
 def main() -> None:
