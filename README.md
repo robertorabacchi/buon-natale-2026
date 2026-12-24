@@ -1,9 +1,14 @@
 # Buon Natale 2026 PWA
 
-URL canonico: `https://natale.digitalengineered.ai/`
+Deploy **Netlify** tramite repo ufficiali (push → build automatico):
 
-Link WhatsApp da inviare:  
-`https://natale.digitalengineered.ai/`  
-Con nome: `https://natale.digitalengineered.ai/?nome=Mario`
+- `robertorabacchi/DIGITALENGINEERED.AI` → `public/natale/`
+- `robertorabacchi/ECSERVICESRL.COM` → `public/natale/`
 
-Audio: `audio/augurio.mp3` — rigenera con ElevenLabs: `ELEVENLABS_API_KEY=… node scripts/generate-elevenlabs.mjs`
+## URL
+
+- https://digitalengineered.ai/natale/
+- https://natale.digitalengineered.ai/ (rewrite Netlify)
+- https://ecservicesrl.com/natale/
+
+WhatsApp IT: `?cc=39` · EN: `?lang=en`

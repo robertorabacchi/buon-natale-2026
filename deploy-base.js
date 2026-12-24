@@ -2,6 +2,7 @@
 export function getDeployBase() {
   const host = location.hostname.toLowerCase();
   const path = location.pathname;
+  if (host === "thecognitivearchitect.ai" || host === "www.thecognitivearchitect.ai") return "/natale/";
   if (host.startsWith("natale.")) return "/natale/";
   if (path === "/natale" || path.startsWith("/natale/")) return "/natale/";
   return "./";

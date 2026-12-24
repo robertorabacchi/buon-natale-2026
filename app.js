@@ -114,26 +114,64 @@ function hapticPulse() {
   if (navigator.vibrate) navigator.vibrate(16);
 }
 
+const VOICE_DELAY_MS = 2000;
 const audioEl = () => document.getElementById("greeting-audio");
+const jingleEl = () => document.getElementById("audio-jingle");
 const playBtn = () => document.getElementById("btn-play");
+let voiceTimer = null;
+let startedOnce = false;
+
+function clearVoiceTimer() {
+  if (voiceTimer) clearTimeout(voiceTimer);
+  voiceTimer = null;
+}
 
 function setPlaying(playing) {
   const btn = playBtn();
+  if (!btn) return;
   const L = currentCopy;
   btn.classList.toggle("is-playing", playing);
   btn.setAttribute("aria-pressed", String(playing));
-  btn.querySelector(".btn-label").textContent = playing ? L.btnPlaying : L.btnListen;
+  const label = btn.querySelector(".btn-label");
+  if (label) label.textContent = playing ? L.btnReplayBusy : L.btnReplay;
 }
 
-async function playGreeting() {
-  const el = audioEl();
-  hapticPulse();
+function stopAudio() {
+  clearVoiceTimer();
+  jingleEl()?.pause();
+  audioEl()?.pause();
+  if (jingleEl()) jingleEl().currentTime = 0;
+  if (audioEl()) audioEl().currentTime = 0;
+  setPlaying(false);
+}
+
+async function playSequence({ auto = false } = {}) {
+  if (!auto) hapticPulse();
+  clearVoiceTimer();
+  const jingle = jingleEl();
+  const voice = audioEl();
+  if (!jingle || !voice) return;
+
+  jingle.pause();
+  voice.pause();
+  jingle.currentTime = 0;
+  voice.currentTime = 0;
+  setPlaying(true);
+
   try {
-    el.currentTime = 0;
-    await el.play();
-    setPlaying(true);
+    await jingle.play();
+    voiceTimer = setTimeout(() => {
+      voice.play().catch(() => speakFallback());
+    }, VOICE_DELAY_MS);
   } catch {
-    speakFallback();
+    if (!startedOnce) {
+      const unlock = () => {
+        document.removeEventListener("pointerdown", unlock);
+        playSequence({ auto: true });
+      };
+      document.addEventListener("pointerdown", unlock, { once: true });
+    }
+    setPlaying(false);
   }
 }
 
@@ -173,6 +211,7 @@ function speakFallback() {
 
 function setLocale(locale, { userChoice = false } = {}) {
   if (locale !== "it" && locale !== "en") return;
+  stopAudio();
   currentLocale = locale;
   currentCopy = applyLocale(locale);
   document.documentElement.dataset.locale = locale;
@@ -208,18 +247,9 @@ async function shareLink() {
 }
 
 function bindUI() {
-  const el = audioEl();
-  el.addEventListener("ended", () => setPlaying(false));
-  el.addEventListener("pause", () => {
-    if (el.currentTime < el.duration - 0.2) setPlaying(false);
-  });
-  playBtn().addEventListener("click", () => {
-    if (el.paused) playGreeting();
-    else {
-      el.pause();
-      setPlaying(false);
-    }
-  });
+  const voice = audioEl();
+  voice.addEventListener("ended", () => setPlaying(false));
+  playBtn()?.addEventListener("click", () => playSequence());
   document.getElementById("btn-share").addEventListener("click", () => shareLink());
 
   document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
@@ -270,7 +300,12 @@ async function init() {
     }
   }
 
-  refineLocale();
+  refineLocale().then(() => {
+    if (!startedOnce) {
+      startedOnce = true;
+      playSequence({ auto: true });
+    }
+  });
 }
 
 init();

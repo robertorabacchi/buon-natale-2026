@@ -1,5 +1,8 @@
 export const STORAGE_KEY = "natale2026-locale";
 
+/** Link WhatsApp / condivisione (dominio auguri) */
+export const SHARE_BASE = "https://thecognitivearchitect.ai/natale/";
+
 export const COPY = {
   it: {
     htmlLang: "it",
@@ -10,8 +13,8 @@ export const COPY = {
     fromLineNamed: (name) => `Per ${name} — Roberto Rabacchi Santagata`,
     titleLine1: "Buon Natale",
     titleLine2: "2026",
-    btnListen: "Ascolta l'augurio",
-    btnPlaying: "In riproduzione…",
+    btnReplay: "Ri-ascolta",
+    btnReplayBusy: "In riproduzione…",
     btnShare: "Condividi",
     stackHeading: "Utilizziamo in anteprima le versioni più evolute dello stack tecnologico",
     stackLead:
@@ -20,13 +23,12 @@ export const COPY = {
       "Digital engineering, meccatronica e architettura cognitiva: tre competenze, lo stesso livello di rigore. In Italia siamo tra i primi a unire web enterprise e automazione industriale con questo metodo.",
     brandDe: "Ingegneria digitale · React · Supabase · GCP",
     brandEcs: "Meccatronica e automazione industriale",
-    brandTca: "Architettura cognitiva e digital engineering",
     brandsAria: "Siti del gruppo",
     signature: "© 2026 Roberto Rabacchi Santagata",
     shareTitle: "Buon Natale 2026",
     shareText: "Buon Natale 2026 — Roberto Rabacchi Santagata",
     speech: "Buon Natale duemilaventisei. Un augurio di serenità a te e a chi ti è vicino.",
-    audioSrc: "audio/augurio-it.mp3",
+    audioSrc: "audio/voice-it.mp3",
     langSwitchAria: "Lingua",
     langIt: "IT",
     langEn: "EN",
@@ -40,8 +42,8 @@ export const COPY = {
     fromLineNamed: (name) => `For ${name} — Roberto Rabacchi Santagata`,
     titleLine1: "Merry Christmas",
     titleLine2: "2026",
-    btnListen: "Listen to the greeting",
-    btnPlaying: "Playing…",
+    btnReplay: "Listen again",
+    btnReplayBusy: "Playing…",
     btnShare: "Share",
     stackHeading: "We preview the most advanced versions of our technology stack",
     stackLead:
@@ -50,13 +52,12 @@ export const COPY = {
       "Digital engineering, mechatronics, and cognitive architecture: three disciplines, the same level of rigor. In Italy we are among the first to unite enterprise web and industrial automation with this approach.",
     brandDe: "Digital engineering · React · Supabase · GCP",
     brandEcs: "Mechatronics and industrial automation",
-    brandTca: "Cognitive architecture and digital engineering",
     brandsAria: "Group websites",
     signature: "© 2026 Roberto Rabacchi Santagata",
     shareTitle: "Merry Christmas 2026",
     shareText: "Merry Christmas 2026 — Roberto Rabacchi Santagata",
     speech: "Merry Christmas twenty twenty-six. Wishing you peace and time with those who matter.",
-    audioSrc: "audio/augurio-en.mp3",
+    audioSrc: "audio/voice-en.mp3",
     langSwitchAria: "Language",
     langIt: "IT",
     langEn: "EN",
@@ -168,7 +169,6 @@ export function applyLocale(locale) {
     ".claim": L.claim,
     ".brand-card:nth-child(1) .brand-desc": L.brandDe,
     ".brand-card:nth-child(2) .brand-desc": L.brandEcs,
-    ".brand-card:nth-child(3) .brand-desc": L.brandTca,
     ".signature": L.signature,
   };
 
@@ -188,7 +188,7 @@ export function applyLocale(locale) {
   const btnLabel = document.querySelector(".btn-label");
   const btn = document.getElementById("btn-play");
   if (btnLabel && btn && btn.getAttribute("aria-pressed") !== "true" && !btn.classList.contains("is-playing")) {
-    btnLabel.textContent = L.btnListen;
+    btnLabel.textContent = L.btnReplay;
   }
 
   const shareBtn = document.getElementById("btn-share");
@@ -224,7 +224,9 @@ export function persistLocale(locale) {
 
 /** Link WhatsApp verso numero +39 include hint cc=39 per forzare IT */
 export function shareUrlForLocale(locale) {
-  const url = new URL(location.href);
+  const url = new URL(SHARE_BASE);
+  const nome = parseParams().get("nome") || parseParams().get("n");
+  if (nome) url.searchParams.set("nome", nome);
   url.searchParams.delete("lang");
   url.searchParams.delete("l");
   if (locale === "it") url.searchParams.set("cc", "39");
